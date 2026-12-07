@@ -4720,6 +4720,12 @@ function renderMyVotes() {
 
   section.style.display = entries.length > 0 ? 'block' : 'none';
 
+  const cntEl = document.getElementById('my-votes-count');
+  if (cntEl) {
+    cntEl.textContent = entries.length + ' / ' + MAX_VOTE_WITNESSES;
+    cntEl.style.color = entries.length >= MAX_VOTE_WITNESSES ? 'var(--red)' : '';
+  }
+
   list.innerHTML = entries.map(([addr, count]) => {
     const w    = state.witnesses.find(x => x.address === addr);
     const name = w ? extractWitnessName(w.url ?? addr) : addr.slice(0, 10) + '...';
@@ -4742,8 +4748,16 @@ function renderMyVotes() {
   });
 }
 
+// Максимум РАЗНЫХ валидаторов в одной транзакции голосования (ограничение ноды Orgon).
+const MAX_VOTE_WITNESSES = 34;
+
 function openVoteInput(addr) {
   const r = state.resources;
+  // Нельзя голосовать более чем за MAX_VOTE_WITNESSES валидаторов (нода вернёт maxVoteNumber)
+  if (!(addr in (state.myVotes ?? {})) && Object.keys(state.myVotes ?? {}).length >= MAX_VOTE_WITNESSES) {
+    toast('Можно голосовать максимум за ' + MAX_VOTE_WITNESSES + ' валидаторов. Уберите кого-то из списка.', 'error');
+    return;
+  }
   const tpTotal = r ? Math.floor(r.tronPowerOrgon) : 0;
   const tpUsed  = Object.values(state.myVotes ?? {}).reduce((s, v) => s + Number(v || 0), 0);
   const tpAvail = tpTotal - tpUsed + (state.myVotes[addr] ?? 0);
@@ -4793,6 +4807,12 @@ async function submitVotes() {
     .map(([vote_address, vote_count]) => ({ vote_address, vote_count }));
 
   if (votes.length === 0) { toast('Нет распределённых голосов', 'error'); return; }
+
+  // Нода принимает не более MAX_VOTE_WITNESSES валидаторов в одной транзакции
+  if (votes.length > MAX_VOTE_WITNESSES) {
+    toast('Слишком много валидаторов: ' + votes.length + '. Максимум ' + MAX_VOTE_WITNESSES + ' — уберите лишних.', 'error');
+    return;
+  }
 
   const btn = document.getElementById('btn-submit-votes');
   if (btn) { btn.disabled = true; btn.textContent = 'Голосование...'; }
