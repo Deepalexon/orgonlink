@@ -15,6 +15,7 @@
 'use strict';
 
 import { API_KEY_HEADER } from '../shared/constants.js';
+import { encodeAbiParams } from './abi.js';
 
 export class OrgonRPC {
   /**
@@ -140,7 +141,7 @@ export class OrgonRPC {
       owner_address: ownerAddress,
       contract_address: contractAddress,
       function_selector: functionSelector,
-      parameter: parameters,
+      parameter: encodeAbiParams(parameters), // hex как есть или [{type, value}] → ABI
       ...options,
     });
   }
@@ -153,7 +154,7 @@ export class OrgonRPC {
       owner_address: ownerAddress,
       contract_address: contractAddress,
       function_selector: functionSelector,
-      parameter: parameters,
+      parameter: encodeAbiParams(parameters), // hex как есть или [{type, value}] → ABI
       fee_limit: options.feeLimit ?? 150_000_000,
       call_value: options.callValue ?? 0,
       ...options,
@@ -168,7 +169,7 @@ export class OrgonRPC {
       owner_address: ownerAddress,
       contract_address: contractAddress,
       function_selector: functionSelector,
-      parameter: parameters,
+      parameter: encodeAbiParams(parameters), // hex как есть или [{type, value}] → ABI
       ...options,
     });
   }
