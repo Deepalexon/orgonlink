@@ -12,8 +12,8 @@ export const NETWORKS = {
   },
   testnet: {
     name: 'Quasar Testnet',
-    fullNode:     'https://api.quasar.orgonscan.org',
-    solidityNode: 'https://api.quasar.orgonscan.org',
+    fullNode:     'https://quasargate.orgon.space',
+    solidityNode: 'https://quasargate.orgon.space',
     apiGate:  'https://quasargate.orgon.space',
     explorer: 'https://quasar.orgonscan.org',
     isTestnet: true,

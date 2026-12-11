@@ -50,12 +50,15 @@ export class TxQueue {
     this._approvals.set(requestId, resolveFn);
   }
 
-  setApproval(requestId, approved) {
+  /**
+   * Ответ пользователя из popup. feeLimit — лимит комиссии (SUN), если пользователь его изменил.
+   * Ожидающий Promise получает { approved, feeLimit }.
+   */
+  setApproval(requestId, approved, feeLimit) {
     const resolve = this._approvals.get(requestId);
-    if (resolve) {
-      resolve(approved);
-      this._approvals.delete(requestId);
-    }
+    if (!resolve) return;
+    resolve({ approved, feeLimit });
+    this._approvals.delete(requestId);
   }
 
   getPending() {
