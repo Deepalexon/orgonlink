@@ -4995,24 +4995,27 @@ async function loadTokenBalances() {
   // чтобы «вечно-Unknown» (битый контракт) не дёргал gate на каждом обновлении.
   state._healTried ??= new Set();
   for (const token of state.orc20Tokens) {
-    const needsHeal = token.name === 'Unknown' || token.symbol === '???' || !token.symbol;
-    if (needsHeal && !state._healTried.has(token.contract)) {
-      state._healTried.add(token.contract);
-      try {
-        const info = await sendToSW('orc20.getInfo', { contractAddress: token.contract });
-        if (info && info.symbol && info.symbol !== '???') {
-          token.name     = info.name || token.name;
-          token.symbol   = info.symbol;
-          token.decimals = info.decimals ?? token.decimals;
-          if (token.rawBalance != null) {
-            token.balanceFloat = Number(token.rawBalance) / Math.pow(10, token.decimals ?? 6);
-          }
-          updated = true;
-          console.log('[Token heal]', token.contract, '→', token.symbol, token.name);
+    if (state._healTried.has(token.contract)) continue;
+    state._healTried.add(token.contract);
+    const needsNameHeal = token.name === 'Unknown' || token.symbol === '???' || !token.symbol;
+    try {
+      const info = await sendToSW('orc20.getInfo', { contractAddress: token.contract });
+      if (info) {
+        if (needsNameHeal && info.symbol && info.symbol !== '???') {
+          token.name   = info.name || token.name;
+          token.symbol = info.symbol;
         }
-      } catch (e) {
-        console.warn('[Token heal error]', token.contract, e.message);
+        // decimals из контракта авторитетны (включая 0) — чиним старые записи с дефолтом 6
+        if (Number.isFinite(info.decimals) && info.decimals !== (token.decimals ?? 6)) {
+          token.decimals = info.decimals;
+        }
+        if (token.rawBalance != null) {
+          token.balanceFloat = Number(token.rawBalance) / Math.pow(10, token.decimals ?? 6);
+        }
+        updated = true;
       }
+    } catch (e) {
+      console.warn('[Token heal error]', token.contract, e.message);
     }
   }
 
@@ -5114,7 +5117,7 @@ function openSendToken(token) {
   document.getElementById('send-token-to').value     = '';
   document.getElementById('send-token-amount').value = '';
   const stm = document.getElementById('send-token-memo'); if (stm) stm.value = '';
-  const sfl = document.getElementById('send-token-fee-limit'); if (sfl) sfl.value = 15000;
+  const sfl = document.getElementById('send-token-fee-limit'); if (sfl) sfl.value = 150;
   initExpireRow('send-token-expire-row', 'send-token-expire-min');
 
   showScreen('screen-send-token');
@@ -5128,7 +5131,7 @@ async function sendToken() {
   const to     = document.getElementById('send-token-to')?.value?.trim();
   const amount = parseFloat(document.getElementById('send-token-amount')?.value);
   const memo   = document.getElementById('send-token-memo')?.value?.trim() || '';
-  const feeLimitSun = Math.max(1, Math.round(Number(document.getElementById('send-token-fee-limit')?.value) || 15000)) * 1000000;
+  const feeLimitSun = Math.max(1, Math.round(Number(document.getElementById('send-token-fee-limit')?.value) || 150)) * 1000000;
 
   if (!to)            { toast('Введите адрес получателя', 'error'); return; }
   if (!to.startsWith('o')) { toast('Неверный адрес Orgon', 'error'); return; }
