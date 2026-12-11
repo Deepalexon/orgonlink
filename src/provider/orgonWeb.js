@@ -123,6 +123,7 @@
 
     _applyState(state) {
       const wasReady = this.ready;
+      if (state.version) this.version = state.version;
       this.ready = state.isUnlocked && !!state.selectedAddress;
       this.defaultAddress = state.selectedAddress ?? false;
       this.defaultAccount = this.defaultAddress;
@@ -169,6 +170,10 @@
       switch (method) {
         case 'tron_requestAccounts':
           return this.requestAccess();
+        case 'wallet_getPermissions':
+          return _request('wallet.getPermissionsOf', params || {});
+        case 'wallet_multisigContractCall':
+          return _request('contract.sendMultisig', params || {});
         default:
           throw new OrgonProviderError(4200, `Unsupported method: ${method}`);
       }
@@ -445,6 +450,28 @@
           feeLimit: 150_000_000,
           callValue: 0,
           ...options,
+        },
+      });
+    }
+
+    /**
+     * Мультиподписной вызов: транзакция строится от ownerAddress с permissionId,
+     * подписывается текущим аккаунтом и публикуется в обозревателе на сбор подписей.
+     */
+    sendMultisig(options = {}) {
+      return _request('contract.sendMultisig', {
+        address: this._address,
+        functionSelector: `${this._abi.name}(${(this._abi.inputs ?? []).map(i => i.type).join(',')})`,
+        parameters: this._args.map((val, i) => ({
+          type: this._abi.inputs?.[i]?.type ?? 'bytes32',
+          value: val,
+        })),
+        ownerAddress: options.ownerAddress,
+        permissionId: options.permissionId ?? 2,
+        expirationMinutes: options.expirationMinutes ?? 60,
+        options: {
+          feeLimit: options.feeLimit ?? 15_000_000_000,
+          callValue: options.callValue ?? 0,
         },
       });
     }
