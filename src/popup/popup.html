@@ -1345,9 +1345,22 @@
 
     <div class="divider" style="margin:16px 0;"></div>
 
-    <button class="btn btn-primary mb8" id="btn-add-hd" style="width:100%;">＋ Создать HD-аккаунт</button>
+    <button class="btn btn-primary mb8" id="btn-create-new-wallet" style="width:100%;">＋ Создать новый кошелёк</button>
+    <button class="btn btn-secondary mb8" id="btn-add-hd" style="width:100%;">＋ HD-аккаунт (в текущем кошельке)</button>
     <button class="btn btn-secondary mb8" id="btn-toggle-import-key" style="width:100%;">Импорт по приватному ключу</button>
     <button class="btn btn-secondary" id="btn-toggle-import-seed" style="width:100%;">Импорт seed-фразы (отдельный кошелёк)</button>
+
+    <!-- Новый кошелёк: показ seed-фразы для сохранения -->
+    <div id="new-wallet-seed-panel" class="card mt12" style="display:none;">
+      <div class="input-label" style="color:var(--red);font-weight:600;margin-bottom:8px;">⚠️ Запишите seed-фразу нового кошелька и храните её в надёжном месте. Только она восстанавливает доступ.</div>
+      <div class="mnemonic-grid mb12" id="new-wallet-mnemonic"></div>
+      <button class="btn btn-secondary mb12" id="btn-copy-new-wallet-seed" style="width:100%;">Копировать фразу</button>
+      <label class="flex flex-center gap8 mb12" style="cursor:pointer;font-size:12px;">
+        <input type="checkbox" id="new-wallet-ack" style="width:16px;height:16px;">
+        <span>Я сохранил(а) seed-фразу в надёжном месте</span>
+      </label>
+      <button class="btn btn-primary" id="btn-finish-new-wallet" style="width:100%;" disabled>Готово</button>
+    </div>
 
     <!-- Импорт по ключу -->
     <div id="import-key-form" class="card mt12" style="display:none;">

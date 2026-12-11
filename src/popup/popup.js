@@ -2508,6 +2508,13 @@ function bindEvents() {
   document.querySelectorAll('#screen-accounts .back-btn').forEach(btn =>
     btn.addEventListener('click', () => { showScreen('screen-wallet'); showWalletTab('assets'); })
   );
+  on('btn-create-new-wallet', 'click', createBrandNewWallet);
+  on('btn-copy-new-wallet-seed','click', copyNewWalletSeed);
+  on('btn-finish-new-wallet', 'click', finishNewWallet);
+  on('new-wallet-ack',        'change', (e) => {
+    const fin = document.getElementById('btn-finish-new-wallet');
+    if (fin) fin.disabled = !e.target.checked;
+  });
   on('btn-add-hd',            'click', addHdAccount);
   on('btn-toggle-import-key', 'click', () => toggleImportForm('key'));
   on('btn-toggle-import-seed','click', () => toggleImportForm('seed'));
@@ -3442,6 +3449,44 @@ async function removeAccountUI(id) {
   } catch (e) {
     toast(e.message || 'Ошибка удаления', 'error');
   }
+}
+
+async function createBrandNewWallet() {
+  const btn = document.getElementById('btn-create-new-wallet');
+  if (btn) { btn.disabled = true; btn.textContent = 'Создаю…'; }
+  try {
+    const res = await sendToSW('wallet.createNewWallet', {});
+    state.newWalletMnemonic = (res && res.mnemonic) || '';
+    await loadAccounts();
+    renderAccountsScreen();
+    // показываем фразу ПОСЛЕ перерисовки списка, чтобы её не затёрло
+    const words = state.newWalletMnemonic.trim().split(/\s+/);
+    const grid = document.getElementById('new-wallet-mnemonic');
+    if (grid) grid.innerHTML = words.map((w, i) =>
+      `<div class="mnemonic-word"><span class="num">${i+1}</span><span class="word">${w}</span></div>`).join('');
+    const ack = document.getElementById('new-wallet-ack'); if (ack) ack.checked = false;
+    const fin = document.getElementById('btn-finish-new-wallet'); if (fin) fin.disabled = true;
+    const panel = document.getElementById('new-wallet-seed-panel'); if (panel) panel.style.display = '';
+    toast('Новый кошелёк создан — сохраните seed-фразу', 'success');
+  } catch (e) {
+    toast(e.message || 'Ошибка создания', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '＋ Создать новый кошелёк'; }
+  }
+}
+
+function copyNewWalletSeed() {
+  if (state.newWalletMnemonic) {
+    navigator.clipboard.writeText(state.newWalletMnemonic);
+    toast('Seed-фраза скопирована', 'success');
+  }
+}
+
+function finishNewWallet() {
+  state.newWalletMnemonic = '';
+  const grid = document.getElementById('new-wallet-mnemonic'); if (grid) grid.innerHTML = '';
+  const panel = document.getElementById('new-wallet-seed-panel'); if (panel) panel.style.display = 'none';
+  toast('Готово', 'success');
 }
 
 async function addHdAccount() {
