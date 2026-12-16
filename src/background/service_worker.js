@@ -102,6 +102,27 @@ const handlers = {
     return state.selectedAddress;
   },
 
+  /**
+   * Список сайтов, которым выдан доступ (для вкладки DAPPS в popup).
+   * Возвращает массив { origin, address, grantedAt }, новые сверху.
+   * Примечание: параметр target не используется — origin в роутере
+   * перетирается origin'ом самого popup, поэтому ревок идёт по полю site.
+   */
+  async ['dapp.listConnections']() {
+    const all = await permissions.getAllPermissions();
+    return Object.entries(all)
+      .filter(([, p]) => p && p.connected)
+      .map(([origin, p]) => ({ origin, address: p.address ?? null, grantedAt: p.grantedAt ?? null }))
+      .sort((a, b) => (b.grantedAt ?? 0) - (a.grantedAt ?? 0));
+  },
+
+  /** Отозвать доступ у сайта. Цель передаётся как site (не origin — см. выше). */
+  async ['dapp.revokeConnection']({ site }) {
+    if (!site) throw new Error('site required');
+    await permissions.revokePermission(site);
+    return { ok: true };
+  },
+
   /** Подпись транзакции dApp: окно подтверждения, при желании пользователь меняет лимит комиссии. */
   async signTransaction({ transaction, origin }) {
     requireUnlocked();
