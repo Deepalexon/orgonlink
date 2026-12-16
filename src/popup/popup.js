@@ -3648,7 +3648,11 @@ function showWalletTab(tab) {
         loadTxHistory();
       }
       break;
-    case 'dapps':    content.innerHTML = renderDappsTab(); break;
+    case 'dapps':
+      state.connectedDapps = null;        // показать «Загрузка…», затем подтянуть реальные данные
+      content.innerHTML = renderDappsTab();
+      loadConnectedDapps();
+      break;
     case 'settings': content.innerHTML = renderSettingsTab(); break;
   }
   bindTabEvents(tab);
@@ -3835,37 +3839,85 @@ function renderHistoryTab() {
 }
 
 // ─── dApps tab ────────────────────────────────────
+// Рендерит реальный список подключённых сайтов из state.connectedDapps.
+// state.connectedDapps: null → ещё грузится; [] → пусто; [{origin,address,grantedAt}] → список.
 function renderDappsTab() {
-  const connected = [
-    { name: 'OrgonSwap', url: 'orgonswap.io', icon: '🔄' },
-    { name: 'OrgonNFT', url: 'orgonnft.space', icon: '🎨' },
-  ];
+  const list = state.connectedDapps;
 
-  const connectedHtml = connected.length > 0
-    ? connected.map(d => `
+  let bodyHtml;
+  if (list == null) {
+    bodyHtml = `<div class="p16 text-center muted fs12">Загрузка…</div>`;
+  } else if (list.length === 0) {
+    bodyHtml = `<div class="p16 text-center muted fs12">Нет подключённых dApp</div>`;
+  } else {
+    bodyHtml = list.map(d => {
+      const host = String(d.origin || '').replace(/^https?:\/\//, '');
+      const letter = (host.replace(/^www\./, '')[0] || '?').toUpperCase();
+      const addr = d.address || '';
+      const sub = addr ? (addr.slice(0, 6) + '…' + addr.slice(-4)) : host;
+      return `
       <div class="settings-row">
-        <div class="settings-row-icon" style="font-size:18px;">${d.icon}</div>
+        <div class="settings-row-icon" style="font-size:15px;font-weight:700;">${escapeHtml(letter)}</div>
         <div class="settings-row-text">
-          <div class="settings-row-title">${d.name}</div>
-          <div class="settings-row-sub">${d.url}</div>
+          <div class="settings-row-title">${escapeHtml(host)}</div>
+          <div class="settings-row-sub">${escapeHtml(sub)}</div>
         </div>
-        <button class="btn-ghost" style="height:28px;font-size:11px;padding:0 10px;color:var(--red);border-color:var(--red-dim);">
+        <button class="btn-ghost dapp-revoke" data-dapp-site="${escapeHtml(d.origin)}" style="height:28px;font-size:11px;padding:0 10px;color:var(--red);border-color:var(--red-dim);">
           Отозвать
         </button>
-      </div>`).join('')
-    : `<div class="p16 text-center muted fs12">Нет подключённых dApp</div>`;
+      </div>`;
+    }).join('');
+  }
 
   return `
     <div class="section-hdr" style="padding-top:16px;">
       <span class="section-title">Подключённые сайты</span>
     </div>
-    ${connectedHtml}
+    ${bodyHtml}
     <div style="padding:20px 16px;text-align:center;">
       <div class="muted fs12" style="line-height:1.6;">
         Сайты получают доступ к вашему адресу и могут запрашивать подпись транзакций.
         Отзовите доступ в любой момент.
       </div>
     </div>`;
+}
+
+// Загрузка подключённых сайтов из service worker и перерисовка вкладки.
+async function loadConnectedDapps() {
+  try {
+    const list = await sendToSW('dapp.listConnections');
+    state.connectedDapps = Array.isArray(list) ? list : [];
+  } catch (e) {
+    state.connectedDapps = [];
+  }
+  if (state.walletTab === 'dapps') {
+    const content = document.getElementById('wallet-tab-content');
+    if (content) {
+      content.innerHTML = renderDappsTab();
+      bindDappRevokeButtons();
+    }
+  }
+}
+
+function bindDappRevokeButtons() {
+  document.querySelectorAll('.dapp-revoke').forEach(btn => {
+    btn.addEventListener('click', () => revokeDapp(btn.dataset.dappSite, btn));
+  });
+}
+
+async function revokeDapp(site, btn) {
+  if (!site) return;
+  const host = String(site).replace(/^https?:\/\//, '');
+  if (!window.confirm(window.t('Отозвать доступ у сайта {host}?', { host }))) return;
+  if (btn) { btn.disabled = true; btn.textContent = window.t('Отзываю…'); }
+  try {
+    await sendToSW('dapp.revokeConnection', { site });
+    await loadConnectedDapps();
+    toast('Доступ отозван', 'success');
+  } catch (e) {
+    toast(e.message || 'Ошибка отзыва', 'error');
+    if (btn) { btn.disabled = false; btn.textContent = window.t('Отозвать'); }
+  }
 }
 
 // ─── Settings tab ─────────────────────────────────
