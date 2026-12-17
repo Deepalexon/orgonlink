@@ -460,7 +460,9 @@ export class OrgonRPC {
         return null;
       }
     };
-    const decodeUint = hex => (hex && parseInt(hex.slice(-64), 16)) || 6;
+    // Важно: сохранять decimals === 0 (ценные бумаги oRC-200R имеют 0 знаков).
+    // Прежнее `|| 6` превращало 0 в 6 → баланс показывался делённым на 10^6.
+    const decodeUint = hex => { if (!hex) return 6; const v = parseInt(hex.slice(-64), 16); return Number.isFinite(v) ? v : 6; };
     const [nameHex, symbolHex, decimalsHex] = await Promise.all([call('name()'), call('symbol()'), call('decimals()')]);
     return {
       name: decodeABIString(nameHex) ?? 'Unknown',
