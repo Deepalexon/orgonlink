@@ -36,13 +36,19 @@
 
 ---
 
-## Установка (разработка)
+## Установка
 
-### Требования
-- Node.js 18+
-- npm 9+
+### Из Chrome Web Store (рекомендуется)
 
-### Сборка
+Установка в один клик, с автоматическими обновлениями:
+
+**[👉 OrgonLink в Chrome Web Store](https://chromewebstore.google.com/detail/orgonlink/ebibnbhbnlagkamdlpkbenbjfnbiffib)** → нажмите **«Установить» / «Add to Chrome»**.
+
+Работает в Chrome, Edge, Brave, Opera и других браузерах на Chromium. Пошаговая инструкция для пользователей — [INSTALL.md](INSTALL.md).
+
+### Для разработки
+
+**Требования:** Node.js 18+, npm 9+
 
 ```bash
 # Установка зависимостей
@@ -55,7 +61,7 @@ npm run build
 npm run dev
 ```
 
-### Установка в Chrome
+Загрузка распакованного расширения:
 
 1. Открой `chrome://extensions`
 2. Включи **Режим разработчика**
@@ -166,7 +172,7 @@ build:    изменения сборки
 - [ ] Стейкинг ORGON
 - [ ] Мультиаккаунт
 - [ ] Hardware wallet (Ledger)
-- [ ] Публикация в Chrome Web Store
+- [x] Публикация в Chrome Web Store ✅
 
 ---
 
