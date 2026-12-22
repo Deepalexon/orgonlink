@@ -44,7 +44,7 @@
 
 **[👉 OrgonLink в Chrome Web Store](https://chromewebstore.google.com/detail/orgonlink/ebibnbhbnlagkamdlpkbenbjfnbiffib)** → нажмите **«Установить» / «Add to Chrome»**.
 
-Работает в Chrome, Edge, Brave, Opera и других браузерах на Chromium. Пошаговая инструкция для пользователей — [INSTALL.md](INSTALL.md).
+Работает в Chrome, Edge, Brave, Opera и других браузерах на Chromium. Установка — [INSTALL.md](INSTALL.md); как пользоваться кошельком — [руководство пользователя (USER_GUIDE.md)](USER_GUIDE.md).
 
 ### Для разработки
 
